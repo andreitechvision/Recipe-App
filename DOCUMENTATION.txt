@@ -1,0 +1,1045 @@
+Recipe Voice App — Documentatie Completa
+Ultima actualizare: 28 Aprilie 2026
+1. Stiva Tehnologica
+1.1 Aplicatia Mobila — Flutter (Dart)
+Aplicatia mobila este construita cu Flutter, toolkit-ul open-source de la Google pentru crearea de aplicatii compilate nativ dintr-o
+singura baza de cod.
+De ce Flutter?
+Cross-platform dintr-o singura baza de cod. Flutter compileaza in cod ARM nativ atat pentru Android, cat si pentru iOS. O
+singura baza de cod Dart produce doua aplicatii complet native, reducand timpul de dezvoltare aproximativ la jumatate fata
+de mentinerea unor proiecte separate Swift/Kotlin.
+Material Design 3 integrat. Aplicatia foloseste Material 3 cu o schema de culori calda portocaliu/chihlimbar. Sistemul de
+widget-uri Flutter a facut simpla construirea unei interfete elegante si consistente pe ﬁecare ecran.
+Ecosistem bogat de pachete. Pachetele cheie folosite in acest proiect:
+http — client HTTP lightweight pentru toate apelurile REST catre backend-ul Ubex
+provider — management de stare simplu si scalabil pentru starea de autentiﬁcare si favorite
+shared_preferences — stocare locala cheie-valoare pentru persistarea token-ului JWT intre repornirile aplicatiei
+speech_to_text — recunoastere vocala nativa pentru functia de cautare vocala
+image_picker — acces la camera si galerie pentru fotograﬁi de retete si atasamente la comentarii
+flutter_native_splash — ecran de splash personalizat la pornirea aplicatiei
+Hot reload in timpul dezvoltarii. Modiﬁcarile se reﬂecta instant fara pierderea starii aplicatiei, ceea ce a facut iterarea pe
+interfata foarte rapida.
+Un singur limbaj. Dart gestioneaza totul — layout UI, logica de business, apeluri API, parsare JSON, management de stare.
+Fara schimbari de context intre limbaje.
+Versiune Flutter: Ultimul canal stabil, targetand Android (cu suport iOS gata din aceeasi baza de cod).
+1.2 Backend — Platforma Ubex de Workﬂow-uri
+Intregul backend ruleaza pe Ubex (https://ubex.ai), o platforma vizuala de automatizare a workﬂow-urilor. Nu exista cod server
+custom — nici Express, nici Django, nici cloud functions. Fiecare endpoint API este un workﬂow vizual construit in editorul Ubex.
+De ce Ubex?
+Niciun server de administrat. Ubex gazduieste si ruleaza totul. Fara provizionare de VM-uri, fara containere Docker, fara
+pipeline-uri de deployment. Workﬂow-urile SUNT backend-ul.
+Constructor vizual de workﬂow-uri. Fiecare endpoint API este o diagrama de noduri conectate. Poti vedea intregul ciclu
+de viata al cererii — de la trigger-ul API, prin validare, interogari de baza de date, logica de business, pana la raspunsul
+JSON — intr-un singur canvas vizual.
+Baza de date integrata (Tabele). Ubex ofera un sistem de stocare in tabele gestionat. Tabelele se creeaza prin incarcarea
+de CSV-uri sau deﬁnirea coloanelor in interfata. Fiecare tabel primeste un ID numeric de datasource folosit in nodurile
+Query Data si Write Data. Fara SQL, fara migratii, fara conﬁgurare ORM.
+Primitive de autentiﬁcare integrate. Nodurile Code din Ubex suporta bcryptHash(), bcryptVerify(), jwtSign()
+si jwtVerify() ca functii native. Asta inseamna ca hashing-ul parolelor si managementul token-urilor JWT functioneaza
+fara importarea vreunei biblioteci.
+Stocare de ﬁsiere integrata. Ubex are un nod File care poate citi, scrie, redenumi si sterge ﬁsiere in stocarea interna.
+Imaginile retetelor si pozele de proﬁl sunt stocate direct in sistemul de ﬁsiere Ubex si servite inapoi ca base64 prin API.
+Cautare semantica integrata. Nodul Query Data suporta un mod de interogare semantic care foloseste cautare prin
+similaritate vectoriala (RAG) pe datele din tabele. Functia de cautare a retetelor foloseste asta — utilizatorii scriu interogari
+in limbaj natural si Ubex gaseste retete potrivite dupa sens, nu doar dupa cuvinte cheie.
+
+Integrare LLM integrata. Nodul Model se conecteaza la modele AI (Gemini, GPT, etc.) direct intr-un workﬂow. Functia de
+analiza nutritionala trimite ingredientele retetei catre Gemini 3.0 Pro Flash si returneaza o defalcare nutritionala detaliata —
+totul conﬁgurat vizual, fara chei API de gestionat in cod.
+Endpoint-uri API instantanee. Fiecare workﬂow primeste un URL unic in momentul salvarii. Aplicatia Flutter doar face
+POST cu JSON la aceste URL-uri. CORS este preconﬁgurat sa accepte toate originile.
+Iterare rapida. Schimbarea logicii backend inseamna tragerea de noduri si editarea de snippet-uri JavaScript in browser.
+Fara redeploy, fara pas de build. Salvezi si endpoint-ul este live.
+1.3 Cum Se Conecteaza
+Arhitectura este simpla: aplicatia Flutter face cereri HTTP POST catre endpoint-urile workﬂow-urilor Ubex, iar Ubex returneaza
+raspunsuri JSON.
++--------------------------+         HTTPS POST (JSON)         +----------------------------+
+|                          | ----------------------------------->                            |
+|   Aplicatia Flutter      |                                    |   Motorul Ubex Workflows   |
+|                          |<---------------------------------- |                            |
+|  - Dart / Flutter        |         Raspuns JSON               |  - Workflow-uri Vizuale    |
+|  - Provider state mgmt   |                                    |  - Tabele Gestionate (BD)  |
+|  - SharedPreferences     |                                    |  - Stocare Fisiere         |
+|  - speech_to_text        |                                    |  - JWT / Bcrypt integrat   |
+|  - image_picker          |                                    |  - Cautare Semantica (RAG) |
+|                          |                                    |  - Noduri LLM (Gemini)     |
++--------------------------+                                    +----------------------------+
+Toate apelurile sunt POST cu un body JSON continand un camp action care spune workﬂow-ului ce operatie sa execute.
+Autentiﬁcarea se face prin includerea unui camp token (JWT) in body-ul cererii pentru actiunile protejate.
+Incarcarea ﬁsierelor (imagini retete, poze proﬁl) foloseste multipart form data cu MultipartRequest din pachetul
+http.
+Fara API gateway, fara middleware, fara proxy. Aplicatia comunica direct cu endpoint-urile Ubex.
+1.4 Instrumente Suport
+Instrument Scop
+Kiro (IDE cu AI)Mediu de dezvoltare folosit pentru construirea atat a aplicatiei Flutter cat si a JSON-urilor de workﬂow
+Ubex
+Android Studio /
+ADBCompilare, rulare si depanare a APK-ului Android
+Editorul Web Ubex Constructor vizual de workﬂow-uri la ubex.ai pentru importarea si ajustarea JSON-urilor de workﬂow
+2. Workﬂow-uri Backend si Endpoint-uri API
+Backend-ul consta din 12 workﬂow-uri Ubex, ﬁecare expus ca un endpoint REST API. Fiecare workﬂow urmeaza acelasi tipar
+structural:
+1. API Trigger (Flow Start) — primeste cererea POST
+2. Data Mapper — extrage campurile din body-ul cererii intr-o variabila structurata
+3. Nod Code (Auth & Route) — valideaza input-urile, veriﬁca JWT daca e necesar, determina pe ce ramura de actiune sa
+mearga
+4. Nod Condition (Router) — directioneaza catre ramura corecta pe baza actiunii
+5. Noduri Query Data / Write Data / File — executa operatiile efective pe baza de date sau ﬁsiere
+6. Nod Code (Format) — modeleaza datele de raspuns
+7. Nod Output — returneaza raspunsul JSON cu codul HTTP de status corespunzator
+
+2.1 Sumar Workﬂow-uri
+# Workﬂow Endpoint Actiuni Autentiﬁcare
+1 Auth RegisterPOST
+/api/v1/NTp7L/auth/registerinregistrare Nu
+2 Auth Login POST /api/v1/NTp7g/auth/login autentiﬁcare Nu
+3Auth Schimbare
+ParolaPOST
+/api/v1/NTp7R/auth/change-
+passwordschimbare parola Da (JWT)
+4 Auth Poza ProﬁlPOST
+/api/v1/NTp7u/auth/profile-
+pictureupload, getUpload: Da /
+Get: Nu
+5Auth
+Gestionare
+UtilizatoriPOST
+/api/v1/NTp7C/auth/manage-
+userslist, change_role, delete Da (doar Admin)
+6 Retete POST /api/v1/NTp70/recipeslist, get, search, random, submit,
+my_recipes, approve, reject, edit,
+edit_own, delete, delete_own, pendingMixt (vezi mai
+jos)
+7 Categorii POST /api/v1/NTp7i/categories list, add, edit, deleteList: Nu / Restul:
+Admin
+8 Favorite POST /api/v1/NTp7y/favorites add, remove, list Da (JWT)
+9 Comentarii POST /api/v1/NTp7V/comments add, list, deleteList: Nu / Restul:
+Da
+10 Evaluari POST /api/v1/NTp75/ratings rate, get_my_rating Da (JWT)
+11 Imagine RetetaPOST /api/v1/NTp72/recipe-
+imageupload, getUpload: Da /
+Get: Nu
+12 Nutritie RetetaPOST /api/v1/NTp7K/recipe-
+nutritionanaliza Nu
+2.2 Detaliere Workﬂow-uri
+WF 1: Auth Register (auth-register.json)
+Scop: Creeaza un cont nou de utilizator si returneaza un token JWT.
+Noduri folosite:
+Nod Tip Ce face
+API Trigger FlowchartStart Primeste POST la /auth/register, limitat la 10 cereri/min
+Extragere CampuriDataMapper Extrage name, email, password din body-ul cererii
+Validare Input DataValidatorValidare JSON Schema — name (min 2 caractere), email (regex), password (min 6
+caractere)
+Interogare Utilizatori
+dupa EmailDataSourcesInterogheaza tabelul users (DS 368) ﬁltrand dupa email pentru veriﬁcarea
+duplicatelor
+
+Logica de Rutare CodeJSDaca email-ul exista →  eroare 409. Altfel: bcryptHash(password, 10), pregateste
+datele utilizatorului, citeste variables.secrets.my_jwt_secret
+Rutare Condition Ramiﬁca catre EROARE sau INREGISTRARE
+Creare Utilizator DatasourceWriteInsereaza rand nou in tabelul users cu name, email, password_hash, role="user",
+created_at
+Generare JWT CodeJSjwtSign() cu payload: sub (ID utilizator), email, name, role, iss="recipe-app",
+expirare 365 zile
+Output 201 SimpleOutput Returneaza { success, token, user: { id, name, email, role } }
+Raspunsuri de eroare: 400 (validare), 409 (email existent), 500 (secret JWT lipsa)
+WF 2: Auth Login (auth-login.json)
+Scop: Autentiﬁca un utilizator si returneaza un token JWT.
+Noduri folosite:
+Nod Tip Ce face
+API Trigger FlowchartStart POST la /auth/login, limitat la 10 cereri/min
+Extragere CampuriDataMapper Extrage email, password
+Validare Input DataValidator Email (regex) si password (min 1 caracter)
+Interogare
+Utilizatori dupa
+EmailDataSources Interogheaza tabelul users dupa email, limita 1
+Veriﬁcare si
+Generare JWTCodeJSbcryptVerify(password, storedHash) — eroare generica "Email sau parola invalida"
+pentru prevenirea enumerarii utilizatorilor. La succes: jwtSign() cu expirare 365 zile
+Rutare Condition EROARE sau SUCCES
+Output 200 SimpleOutput Returneaza { success, token, user: { id, name, email, role } }
+Securitate: Foloseste mesaje de eroare generice pentru prevenirea atacurilor de enumerare a email-urilor.
+WF 3: Auth Schimbare Parola (auth-change-password.json)
+Scop: Permite utilizatorilor autentiﬁcati sa isi schimbe parola.
+Noduri folosite:
+Nod Tip Ce face
+API Trigger FlowchartStart POST la /auth/change-password
+Extragere Campuri DataMapper Extrage token, current_password, new_password
+Validare si Parsare JWT CodeJS Veriﬁca JWT, veriﬁca parola noua min 6 caractere
+Valid? Condition Directioneaza catre eroare sau continua
+Interogare Utilizator dupa
+IDDataSources Aduce randul utilizatorului dupa _id din claim-ul sub al JWT
+
+Veriﬁcare Curenta si Hash
+NouaCodeJSbcryptVerify(curenta, stocata) apoi bcryptHash(noua, 10). Veriﬁca si ca
+noua != curenta
+Parola OK? Condition Directioneaza catre eroare sau actualizare
+Actualizare Parola DatasourceWrite Actualizeaza coloana password_hash in tabelul users unde _id se potriveste
+Output 200 SimpleOutput Returneaza { success: true, message: "Parola schimbata cu succes." }
+WF 4: Auth Poza Proﬁl (auth-profile-picture.json)
+Scop: Incarca sau recupereaza pozele de proﬁl ale utilizatorilor.
+Noduri folosite:
+Nod Tip Ce face
+API Trigger
+(Fisier)FlowchartStart POST cu allowFileUpload: true
+Parsare si
+ValidareCodeJSRuteaza dupa actiune: upload (necesita JWT + ﬁsier) sau get (necesita user_id). Valideaza
+extensia ﬁsierului (png/jpg/jpeg/gif/webp). Genereaza calea: /profile-
+pictures/{userId}/avatar.{ext}
+Rutare Condition EROARE, UPLOAD sau GET
+Mutare Fisier
+AvatarFile Redenumeste ﬁsierul temporar incarcat la calea permanenta cu create_dirs: true
+Actualizare
+URL AvatarDatasourceWriteActualizeaza coloana profile_picture in tabelul users cu calea versionata (?v=timestamp
+pentru invalidarea cache-ului)
+Interogare
+UtilizatorDataSources Pentru GET: aduce randul utilizatorului pentru a gasi calea profile_picture
+Veriﬁcare
+AvatarCodeJS Veriﬁca daca campul profile_picture are o valoare, elimina parametrii de query
+Are Avatar? Condition Directioneaza catre raspuns "fara avatar" sau citire ﬁsier
+Citire Avatar File Citeste ﬁsierul in codiﬁcare base64
+Formatare
+ImagineCodeJS Construieste URI de date: data:{mime};base64,{continut} cu detectie MIME din extensie
+Output SimpleOutput Returneaza { success, profile_picture: "data:image/...;base64,..." }
+WF 5: Auth Gestionare Utilizatori (auth-manage-users.json)
+Scop: Management utilizatori doar pentru admin — listare toti utilizatorii, schimbare roluri, stergere utilizatori.
+Noduri folosite:
+Nod Tip Ce face
+API Trigger FlowchartStart POST la /auth/manage-users, limitat la 30 cereri/min
+Extragere CampuriDataMapper Extrage token, action, user_id, new_role
+
+Auth si Rutare CodeJSVeriﬁca JWT, veriﬁca role === 'admin'. Previne schimbarea propriului rol si auto-
+stergerea. Valideaza ca new_role este "user" sau "admin"
+Rutare Condition EROARE, LISTARE, SCHIMBARE ROL, STERGERE (4 ramuri)
+Interogare Toti
+UtilizatoriiDataSources Aduce toti utilizatorii sortati dupa created_at descrescator
+Formatare
+UtilizatoriCodeJS Mapeaza randurile la obiecte sigure (exclude password_hash)
+Schimbare Rol DatasourceWrite Actualizeaza coloana role unde _id se potriveste
+Stergere UtilizatorDatasourceWrite Sterge randul din users unde _id se potriveste
+WF 6: Retete (recipes.json)
+Scop: API-ul principal de retete — cel mai mare workﬂow cu 14 ramuri de actiune.
+Actiuni dupa nivel de acces:
+Publice (fara autentiﬁcare):list, get, search, random
+Utilizator autentiﬁcat:submit, my_recipes, edit_own, delete_own
+Doar admin:approve, reject, edit, delete, pending
+Noduri cheie:
+Nod Tip Ce face
+API Trigger FlowchartStart POST la /recipes, limitat la 60 cereri/min
+Extragere
+CampuriDataMapper Extrage toate campurile retetei + token, action, recipe_id, category, query
+Logica Auth si
+RutareCodeJSRutare complexa: actiunile publice sar peste JWT, actiunile utilizator veriﬁca JWT,
+actiunile admin veriﬁca role === 'admin'. Edit/delete auto-ruteaza catre
+edit_own/delete_own pentru utilizatorii non-admin
+Rutare Actiune Condition Nod conditie cu 14 ramuri
+Interogare
+Retete AprobateDataSources list: ﬁltreaza status = approved, sorteaza dupa avg_rating descrescator, limita 100
+Formatare ListaCodeJSFiltreaza dupa categorie daca e furnizata, mapeaza la obiecte prietenoase pentru
+carduri
+Obtinere Reteta
+dupa IDDataSources get: ﬁltreaza dupa _id SI status = approved
+Cautare
+SemanticaDataSourcessearch: foloseste queryMode: "semantic" cu similarityThreshold: 0.5, top 20 rezultate.
+Filtreaza doar aprobate in nodul de formatare
+Interogare
+AleatorieDataSources random: aduce toate aprobatele, apoi nodul Code alege un index aleatoriu
+Trimitere RetetaDatasourceWrite Insereaza cu status: "pending", submitted_by: userId
+Interogare
+Retetele MeleDataSources Filtreaza dupa submitted_by = userId (arata toate statusurile)
+Aprobare DatasourceWrite Actualizeaza status = "approved" unde _id se potriveste
+
+Respingere DatasourceWrite Actualizeaza status = "rejected" si rejection_reason
+Editare (admin)DatasourceWrite Actualizeaza toate campurile retetei unde _id se potriveste
+Editare Proprie DatasourceWriteActualizeaza campurile unde _id SI submitted_by se potrivesc. Reseteaza si status =
+"pending" si goleste rejection_reason (ﬂux de retrimitere)
+Stergere (admin)DatasourceWrite Sterge unde _id se potriveste
+Stergere ProprieDatasourceWrite Sterge unde _id SI submitted_by se potrivesc (veriﬁcare proprietate)
+Interogare In
+AsteptareDataSources Admin: aduce toate retetele cu status = "pending"
+WF 7: Categorii (categories.json)
+Scop: Gestionarea categoriilor de retete (listarea e publica, CRUD-ul e doar admin).
+Noduri folosite:
+Nod Tip Ce face
+API Trigger FlowchartStart POST la /categories
+Auth si Rutare CodeJS list sare peste autentiﬁcare. add/edit/delete necesita JWT admin
+Rutare Condition EROARE, LISTARE, ADAUGARE, EDITARE, STERGERE (5 ramuri)
+Interogare CategoriiDataSources Interogheaza tabelul categories (DS 363), sortat dupa sort_order crescator
+Adaugare CategorieDatasourceWrite Insereaza name, icon, sort_order
+Editare Categorie DatasourceWrite Actualizeaza unde _id se potriveste
+Stergere CategorieDatasourceWrite Sterge unde _id se potriveste
+WF 8: Favorite (favorites.json)
+Scop: Gestionarea retetelor favorite ale utilizatorului (toate actiunile necesita autentiﬁcare).
+Noduri folosite:
+Nod Tip Ce face
+API Trigger FlowchartStart POST la /favorites
+Auth si Rutare CodeJS Toate actiunile necesita JWT. Valideaza recipe_id pentru add/remove
+Rutare Condition EROARE, ADAUGARE, ELIMINARE, LISTARE
+Veriﬁcare Favorit Existent DataSources Interogheaza tabelul favorites dupa user_id + recipe_id
+Veriﬁcare Duplicat CodeJS Previne adaugarea dubla la favorite
+Deja Favorit? Condition EXISTA sau NOU
+Adaugare Favorit DatasourceWrite Insereaza user_id, recipe_id, created_at in tabelul favorites (DS 365)
+Eliminare Favorit DatasourceWrite Sterge unde user_id SI recipe_id se potrivesc
+Interogare Favorite UtilizatorDataSources Aduce toate favoritele utilizatorului, sortate dupa created_at descrescator
+
+WF 9: Comentarii (comments.json)
+Scop: Adaugare, listare si stergere comentarii la retete.
+Noduri folosite:
+Nod Tip Ce face
+API Trigger FlowchartStart POST la /comments
+Auth si Rutare CodeJS list e public (fara autentiﬁcare). add si delete necesita JWT
+Rutare Condition EROARE, ADAUGARE, LISTARE, STERGERE
+Adaugare Comentariu DatasourceWriteInsereaza recipe_id, user_id, user_name, text, image_url, created_at in
+tabelul comments (DS 364)
+Formatare Raspuns
+AdaugareCodeJS Returneaza obiectul comentariului nou creat
+Interogare Comentarii dupa
+RetetaDataSources Aduce comentariile pentru o reteta, sortate dupa created_at descrescator
+Gasire Comentariu dupa IDDataSources Pentru stergere: aduce comentariul pentru veriﬁcarea proprietatii
+Veriﬁcare Proprietate /
+AdminCodeJS Permite stergerea daca user_id se potriveste SAU apelantul este admin
+Poate Sterge? Condition REFUZAT sau PERMIS
+Stergere Comentariu DatasourceWrite Sterge unde _id se potriveste
+WF 10: Evaluari (ratings.json)
+Scop: Evaluarea retetelor (1-5 stele) cu logica de upsert si recalculare a mediei cache-uite.
+Noduri folosite:
+Nod Tip Ce face
+API Trigger FlowchartStart POST la /ratings
+Auth si Rutare CodeJSToate actiunile necesita JWT. Valideaza ca rating-ul este intreg intre
+1-5
+Rutare Condition EROARE, EVALUARE, OBTINERE EVALUAREA MEA
+Veriﬁcare Evaluare Existenta DataSources Interogheaza tabelul ratings dupa user_id + recipe_id
+Inserare sau Actualizare? CodeJS Determina modul upsert pe baza randului existent
+Conditie Upsert Condition INSERARE sau ACTUALIZARE
+Inserare Evaluare DatasourceWrite Rand nou: recipe_id, user_id, rating, created_at
+Actualizare Evaluare DatasourceWrite Actualizeaza rating si created_at unde _id se potriveste
+Interogare Toate Evaluarile pentru
+RetetaDataSources Aduce TOATE evaluarile pentru reteta (limita 10000)
+Calculare Medie CodeJS Calculeaza avg_rating (rotunjit la 1 zecimala) si rating_count
+
+Actualizare Medie Reteta DatasourceWrite Actualizeaza avg_rating si rating_count in tabelul recipes (DS 367)
+Interogare Evaluarea Mea DataSourcesPentru get_my_rating: aduce evaluarea utilizatorului pentru o
+reteta speciﬁca
+WF 11: Imagine Reteta (recipe-image.json)
+Scop: Incarcarea si recuperarea imaginilor de retete stocate in stocarea de ﬁsiere Ubex.
+Noduri folosite:
+Nod Tip Ce face
+API Trigger
+(Incarcare Fisier)FlowchartStart POST cu allowFileUpload: true
+Parsare si ValidareCodeJSupload: necesita JWT + recipe_id + ﬁsier. Valideaza extensia. Genereaza calea:
+/recipe-images/{recipeId}/{timestamp}.{ext}. get: necesita image_path
+Rutare Condition EROARE, UPLOAD, GET
+Mutare Fisier
+ImagineFile Redenumeste incarcarea temporara la calea permanenta
+Actualizare
+Imagine RetetaDatasourceWrite Actualizeaza image_url in tabelul recipes cu calea versionata
+Citire Fisier
+ImagineFile Citeste ﬁsierul ca base64
+Formatare
+ImagineCodeJS Construieste URI data:{mime};base64,{continut}
+WF 12: Nutritie Reteta (recipe-nutrition.json)
+Scop: Analiza nutritionala alimentata de AI a retetelor folosind un LLM.
+Noduri folosite:
+Nod Tip Ce face
+API Trigger FlowchartStart POST la /recipe-nutrition, timeout 60s
+Extragere
+CampuriDataMapper Extrage title, ingredients, servings
+Construire
+PromptCodeJSConstruieste un prompt detaliat cerand calorii, macronutrienti, micronutrienti,
+alergeni, scor de sanatate
+Valid? Condition EROARE sau OK
+Gemini 3.0 Pro
+FlashModelNod LLM cu instructiuni de sistem pentru o persona de "nutritionist prietenos".
+Temperatura 0.3, maxim 4100 tokeni
+Output SimpleOutput Returneaza raspunsul AI ca text simplu (status 200)
+2.3 Tipuri de Noduri Ubex Folosite in Toate Workﬂow-urile
+Tip Nod ID Tip Ubex Numar Scop
+
+Flow Start (API
+Trigger)app.FlowchartStart 12Punct de intrare, deﬁneste endpoint HTTP, metoda, limita de rata,
+incarcare ﬁsiere
+Data Mapper app.DataMapper 12 Extrage si structureaza campurile din body-ul cererii
+Data Validator app.DataValidator 2 Validare JSON Schema (inregistrare, autentiﬁcare)
+Code (JavaScript) app.CodeJS 28 Logica de business, operatii JWT, bcrypt, rutare, formatare
+Condition app.Condition 18 Ramiﬁcare pe baza rutei/actiunii/starii
+Query Data app.DataSources 18 Citire din tabelele Ubex (interogari structurate + semantice)
+Write Data app.DatasourceWrite 19 Inserare, actualizare, stergere in tabelele Ubex
+File app.File 4 Citire (base64), redenumire/mutare ﬁsiere incarcate
+Model LLM app.Model 1 Gemini 3.0 Pro Flash pentru analiza nutritionala
+Output app.SimpleOutput 26 Raspunsuri HTTP JSON/text cu coduri de status
+Sectiunile urmatoare: Schema Bazei de Date, Functionalitati si Ecrane Aplicatie Mobila, Flux de Autentiﬁcare, Widget-uri si Componente UI.
+3. Schema Bazei de Date
+Toate datele aplicatiei sunt stocate in Tabele Ubex — un sistem de baza de date gestionat integrat in platforma Ubex. Nu exista
+baza de date externa (fara PostgreSQL, fara MongoDB, fara Firebase). Tabelele se creeaza prin incarcarea de ﬁsiere CSV sau prin
+deﬁnirea coloanelor in interfata web Ubex.
+Fiecare tabel primeste un ID de Datasource numeric unic, folosit in nodurile Query Data si Write Data din workﬂow-uri. Coloana
+_id este generata automat de Ubex si serveste ca cheie primara.
+3.1 Tabel: Users (Utilizatori)
+Datasource ID:368
+Nume Datasource:users
+Scop: Stocheaza conturile utilizatorilor, credentialele si rolurile.
+Coloana Tip Descriere
+_id auto Cheie primara generata automat de Ubex
+name text Numele aﬁsat al utilizatorului
+email text Adresa de email (unica, lowercase)
+password_hash text Parola hash-uita cu bcrypt (cost factor 10)
+role textuser sau admin — determina nivelul de acces
+created_at text Timestamp ISO 8601 al crearii contului
+profile_picture textCalea catre imaginea de proﬁl in stocarea interna Ubex (ex: /profile-
+pictures/{userId}/avatar.png?v=timestamp)
+Relatii: Referit de recipes.submitted_by, ratings.user_id, favorites.user_id, comments.user_id
+3.2 Tabel: Recipes (Retete)
+Datasource ID:367
+Nume Datasource:recipes
+
+Scop: Tabelul principal — stocheaza toate retetele cu metadate, ingrediente, pasi si evaluari cache-uite.
+Coloana Tip Descriere
+_id auto Cheie primara generata automat
+title text Numele retetei
+description text Descriere scurta
+ingredients text Array JSON de obiecte ingredient (stocat ca string)
+steps text Array JSON de string-uri cu pasi (stocat ca string)
+cook_time number Timp de gatit in minute
+prep_time number Timp de pregatire in minute
+servings number Numar de portii
+difficulty text easy, medium sau hard
+category text breakfast, lunch, dinner, dessert, snack (sau categorii custom)
+image_url text URL catre imaginea retetei (URL extern sau cale interna Ubex)
+tags text Tag-uri separate prin virgula
+submitted_by text FK →  users._id — cine a trimis reteta
+status text approved, pending sau rejected — ﬂuxul de moderare
+rejection_reason text Motivul respingerii (gol daca nu e respinsa)
+avg_rating number Media evaluarilor cache-uita (0–5, 1 zecimala)
+rating_count number Numarul total de evaluari cache-uit
+created_at text Timestamp ISO 8601
+Relatii: Referit de ratings.recipe_id, favorites.recipe_id, comments.recipe_id
+Note:
+ingredients si steps sunt stocate ca string-uri JSON in coloane text. Aplicatia Flutter le parseaza la incarcare.
+avg_rating si rating_count sunt recalculate la ﬁecare evaluare noua/actualizata de workﬂow-ul Ratings.
+Cautarea semantica Ubex (RAG) functioneaza pe acest tabel, permitand cautari in limbaj natural.
+3.3 Tabel: Ratings (Evaluari)
+Datasource ID:366
+Nume Datasource:ratings
+Scop: Stocheaza evaluarile individuale (1-5 stele) ale utilizatorilor pe retete. Un utilizator poate avea o singura evaluare per
+reteta (upsert).
+Coloana Tip Descriere
+_id auto Cheie primara generata automat
+recipe_id text FK →  recipes._id
+user_id text FK →  users._id
+
+rating number Valoare intre 1 si 5 (numar intreg)
+created_at text Timestamp ISO 8601 (actualizat la ﬁecare modiﬁcare)
+Logica de business: Cand un utilizator evalueaza, workﬂow-ul veriﬁca daca exista deja o evaluare pentru acea combinatie
+user_id + recipe_id. Daca da, actualizeaza. Daca nu, insereaza. Dupa orice operatie, recalculeaza media si actualizeaza
+avg_rating si rating_count pe tabelul recipes.
+3.4 Tabel: Favorites (Favorite)
+Datasource ID:365
+Nume Datasource:favorites
+Scop: Tabel de legatura intre utilizatori si retetele lor favorite.
+Coloana Tip Descriere
+_id auto Cheie primara generata automat
+user_id text FK →  users._id
+recipe_id text FK →  recipes._id
+created_at text Timestamp ISO 8601
+Logica de business: Inainte de adaugare, workﬂow-ul veriﬁca daca favoritul exista deja (previne duplicate). Stergerea se face dupa
+combinatia user_id + recipe_id.
+3.5 Tabel: Comments (Comentarii)
+Datasource ID:364
+Nume Datasource:comments
+Scop: Comentarii plate (fara thread-uri) pe retete, cu suport optional pentru fotograﬁi.
+Coloana Tip Descriere
+_id auto Cheie primara generata automat
+recipe_id text FK →  recipes._id
+user_id text FK →  users._id
+user_name text Numele aﬁsat al utilizatorului (denormalizat pentru a evita join-uri suplimentare)
+text text Corpul comentariului
+image_url text URL optional catre o fotograﬁe atasata (calea interna Ubex)
+created_at text Timestamp ISO 8601
+Logica de business: Listarea comentariilor este publica (fara autentiﬁcare). Stergerea necesita autentiﬁcare si veriﬁca proprietatea
+— doar autorul comentariului sau un admin poate sterge.
+3.6 Tabel: Categories (Categorii)
+Datasource ID:363
+Nume Datasource:categories
+Scop: Categorii dinamice de retete, gestionate de admin din aplicatie.
+Coloana Tip Descriere
+
+_id auto Cheie primara generata automat
+name text Numele categoriei (ex: Breakfast, Lunch, Dinner)
+icon text Numele icoanei Material Design (ex: free_breakfast, lunch_dining)
+sort_order number Ordinea de aﬁsare in interfata
+Logica de business: Listarea este publica. Adaugarea, editarea si stergerea necesita rol de admin.
+3.7 Tabel: LLM Sessions (Sesiuni LLM)
+Datasource ID:369
+Nume Datasource:llm_sessions (gestionat automat de Ubex)
+Scop: Stocheaza istoricul conversatiilor dintre nodul LLM (Model) si utilizatori. Folosit de workﬂow-ul Recipe Nutrition
+pentru a pastra contextul sesiunii. Acest tabel este gestionat automat de Ubex — nodul Model scrie si citeste din el fara
+conﬁgurare manuala.
+Coloana Tip Descriere
+_id auto Cheie primara generata automat de Ubex
+session_id text Identiﬁcator unic al sesiunii de conversatie
+role text Rolul mesajului: user sau assistant
+content text Continutul mesajului (prompt-ul utilizatorului sau raspunsul AI)
+created_at text Timestamp ISO 8601
+Cum functioneaza:
+Cand nodul Model (Gemini 3.0 Pro Flash) din workﬂow-ul Recipe Nutrition are sessionMemoryEnabled: true, Ubex
+stocheaza automat ﬁecare pereche prompt/raspuns in acest tabel.
+La cereri ulterioare cu acelasi session_id, Ubex incarca istoricul conversatiei si il trimite ca context catre LLM, permitand
+conversatii cu memorie.
+In cazul nostru, workﬂow-ul de nutritie nu trimite un session_id explicit (campul e gol), deci ﬁecare cerere este tratata ca
+o conversatie noua. Tabelul serveste ca jurnal al tuturor analizelor nutritionale efectuate.
+Note: Acest tabel nu este accesat direct de aplicatia Flutter. Este un tabel intern Ubex folosit exclusiv de nodul Model.
+3.8 Diagrama Relatiilor
+users (368)
+|
+|--< recipes (367)        via submitted_by → users._id
+|--< ratings (366)        via user_id → users._id
+|--< favorites (365)      via user_id → users._id
+|--< comments (364)       via user_id → users._id
+recipes (367)
+|
+|--< ratings (366)        via recipe_id → recipes._id
+|--< favorites (365)      via recipe_id → recipes._id
+|--< comments (364)       via recipe_id → recipes._id
+categories (363)             tabel independent, referit prin valoarea text in recipes.category
+
+llm_sessions (369)           tabel intern Ubex, gestionat automat de nodul Model (Gemini)
+stocheaza istoricul conversatiilor AI pentru analiza nutritionala
+4. Aplicatia Mobila — Functionalitati si Ecrane
+4.1 Arhitectura Aplicatiei Flutter
+Structura proiectului:
+lib/
+├── main.dart                          # Punct de intrare, Provider setup, shell cu navigare
+├── models/
+│   ├── recipe.dart                    # Model reteta cu parsare JSON complexa
+│   ├── category.dart                  # Model categorie
+│   ├── user.dart                      # Model utilizator cu helper isAdmin
+│   ├── comment.dart                   # Model comentariu
+│   └── rating.dart                    # Model evaluare
+├── services/
+│   ├── api_service.dart               # Toate apelurile HTTP catre Ubex (clasa statica)
+│   ├── auth_service.dart              # ChangeNotifier — stare autentificare + favorite
+│   └── speech_service.dart            # Wrapper speech_to_text pentru cautare vocala
+├── screens/
+│   ├── home_screen.dart               # Grila de retete, cautare, filtrare, Surprise Me
+│   ├── recipe_detail_screen.dart      # Detaliu reteta, mod gatit, evaluari, comentarii
+│   ├── ai_results_screen.dart         # Cautare text + vocala (semantica)
+│   ├── login_screen.dart              # Autentificare cu email + parola
+│   ├── register_screen.dart           # Inregistrare cont nou
+│   ├── submit_recipe_screen.dart      # Formular trimitere reteta noua
+│   ├── edit_recipe_screen.dart        # Editare reteta existenta
+│   ├── my_recipes_screen.dart         # Retetele utilizatorului cu badge-uri de status
+│   ├── my_favorites_screen.dart       # Retetele favorite ale utilizatorului
+│   ├── admin_review_screen.dart       # Coada de moderare (doar admin)
+│   ├── profile_screen.dart            # Profil, statistici, avatar, setari
+│   ├── change_password_screen.dart    # Schimbare parola
+│   ├── manage_categories_screen.dart  # CRUD categorii (doar admin)
+│   ├── manage_users_screen.dart       # Gestionare utilizatori (doar admin)
+│   ├── manage_recipes_screen.dart     # Gestionare toate retetele (doar admin)
+│   └── user_profile_screen.dart       # Profil public al unui utilizator
+└── widgets/
+├── recipe_card.dart               # Card reteta pentru grila
+├── star_rating.dart               # Widget evaluare cu stele (afisare + interactiv)
+├── comment_tile.dart              # Tile comentariu cu avatar, text, poza, stergere
+├── ubex_image.dart                # Widget imagine cu cache LRU pentru imagini Ubex
+├── user_avatar.dart               # Avatar utilizator cu cache LRU
+└── image_source_picker.dart       # Dialog alegere sursa imagine (camera/galerie)
+Management de stare:
+AuthService (ChangeNotiﬁer via Provider) — gestioneaza starea de autentiﬁcare, token-ul JWT, datele utilizatorului si
+setul de ID-uri favorite. Disponibil global in toata aplicatia.
+Ecranele individuale folosesc StatefulWidget cu stare locala pentru date incarcate, stari de incarcare si input-uri de
+formular.
+Navigare:
+MainShell — un shell cu NavigationBar (Material 3) care contine tab-urile principale. Tab-urile se adapteaza dinamic
+la starea de autentiﬁcare:
+
+Vizitator (neautentiﬁcat): Home, Proﬁle
+Utilizator autentiﬁcat: Home, My Recipes, Favorites, Proﬁle
+Admin: Home, My Recipes, Favorites, Review (cu badge numar), Admin
+IndexedStack pastreaza starea ﬁecarui tab in memorie.
+FloatingActionButton global pentru trimiterea de retete noi (vizibil doar cand esti autentiﬁcat).
+4.2 Ecrane si Functionalitati Detaliate
+Ecranul Principal (Home Screen)
+Fisier:home_screen.dart
+Functionalitati:
+Grila de retete — aﬁseaza retetele aprobate in format grid 2 coloane, sortate dupa evaluarea medie (descrescator)
+Cautare text — bara de cautare in partea de sus, ﬁltreaza local dupa titlu, descriere, categorie si tag-uri
+Filtrare pe categorii — dropdown custom cu icoane Material Design, incarca categoriile dinamic de la API
+Buton "Surprise Me!" — apeleaza endpoint-ul random si navigheaza direct la reteta aleatorie
+Paginare inﬁnita — incarca 10 retete la un moment dat, auto-incarca mai multe la scroll (spinner la baza)
+Pull-to-refresh — trage in jos pentru a reincarca datele
+Buton favorit pe card — inima pe ﬁecare card de reteta, cu actualizare optimista
+Conexiune backend:ApiService.listRecipes(), ApiService.listCategories(), ApiService.randomRecipe()
+Ecranul Detaliu Reteta (Recipe Detail Screen)
+Fisier:recipe_detail_screen.dart
+Functionalitati:
+Imagine reteta — aﬁsata in partea de sus, tap pentru vizualizare full-screen cu zoom (InteractiveViewer)
+Informatii reteta — titlu, descriere, evaluare medie cu stele, chip-uri cu timp pregatire/gatit, portii, diﬁcultate
+Proﬁl autor — avatar + link "View chef's recipes" care navigheaza la proﬁlul public al autorului
+Mod Gatit (Cooking Mode) — buton "Cook" activeaza un ecran full-screen cu:
+Un singur pas aﬁsat cu text mare (22px)
+Bara de progres liniara
+Butoane Previous/Next
+Fundal cald portocaliu
+Analiza Nutritionala AI — buton "Calories" trimite ingredientele la Gemini 3.0 Pro Flash si aﬁseaza rezultatul intr-un
+bottom sheet cu Markdown renderizat (calorii, macronutrienti, micronutrienti, alergeni, scor sanatate)
+Checklist ingrediente — ﬁecare ingredient are un checkbox, textul se taie cand e bifat
+Pasi numerotati — ﬁecare pas cu numar in cerc colorat
+Evaluare cu stele — widget interactiv (1-5 stele), vizibil doar pentru utilizatori autentiﬁcati. O singura evaluare per utilizator
+per reteta (upsert)
+Comentarii — lista de comentarii cu avatar, nume, text, timestamp. Suport pentru:
+Adaugare comentariu cu text
+Atasare fotograﬁe la comentariu (camera sau galerie)
+Previzualizare imagine inainte de trimitere
+Stergere comentariu (doar proprietarul sau admin)
+Buton Favorit — in app bar, cu ﬂux special: daca nu esti autentiﬁcat, te duce la login si dupa autentiﬁcare adauga automat
+la favorite
+Buton Share — partajare nativa Android cu text formatat (titlu, evaluare, ingrediente, pasi, tag-uri)
+Meniu Edit/Delete — vizibil pentru proprietarul retetei si admin, cu conﬁrmare la stergere
+Conexiune backend:ApiService.getRecipe(), ApiService.listComments(), ApiService.getMyRating(),
+ApiService.rateRecipe(), ApiService.addComment(), ApiService.deleteComment(),
+ApiService.deleteRecipe(), ApiService.getNutrition(), ApiService.uploadRecipeImage()
+
+Ecranul Cautare / AI Results
+Fisier:ai_results_screen.dart
+Functionalitati:
+Cautare text — bara de cautare cu trimitere la apasarea Enter
+Cautare vocala — buton microfon care activeaza recunoasterea vocala nativa (speech_to_text), asculta pana la 30 secunde,
+trimite automat la oprire
+Cautare semantica — interogarea este trimisa la Ubex care foloseste cautare prin similaritate vectoriala (RAG) pe tabelul
+de retete. Gaseste retete dupa sens, nu doar cuvinte cheie
+Rezultate — aﬁsate ca lista de carduri de retete, tap navigheaza la detaliu
+Conexiune backend:ApiService.searchRecipes() (foloseste queryMode: "semantic" in Ubex)
+Ecranele Login si Register
+Fisiere:login_screen.dart, register_screen.dart
+Functionalitati Login:
+Campuri email + parola cu validare
+Buton login cu stare de incarcare
+Link catre ecranul de inregistrare
+Suport pentru pendingFavoriteRecipeId — daca utilizatorul a incercat sa adauge la favorite fara sa ﬁe autentiﬁcat,
+dupa login se adauga automat
+Functionalitati Register:
+Campuri nume + email + parola cu validare
+Parola minim 6 caractere
+Dupa inregistrare, autentiﬁcare automata (JWT returnat direct)
+Conexiune backend:ApiService.login(), ApiService.register() → AuthService stocheaza token-ul in
+SharedPreferences
+Ecranul Trimitere Reteta (Submit Recipe)
+Fisier:submit_recipe_screen.dart
+Functionalitati:
+Formular complet cu: titlu, descriere, imagine (camera/galerie sau URL), tag-uri, categorie (dropdown dinamic), diﬁcultate,
+timp pregatire, timp gatit, portii
+Ingrediente dinamice — adauga/sterge campuri de ingrediente individual
+Pasi dinamici — adauga/sterge pasi individual, numerotati automat
+Incarcare imagine — alege din camera sau galerie, previzualizare cu buton de stergere. Alternativ, paste URL extern
+Trimitere — reteta se creeaza cu status: "pending". Daca s-a ales o imagine, se incarca separat dupa creare
+Feedback — mesaj "Recipe submitted for review!" la succes
+Conexiune backend:ApiService.submitRecipe(), ApiService.uploadRecipeImage(), ApiService.listCategories()
+Ecranul Retetele Mele (My Recipes)
+Fisier:my_recipes_screen.dart
+Functionalitati:
+Lista tuturor retetelor trimise de utilizatorul curent (toate statusurile)
+Badge-uri de status colorate: verde (approved), portocaliu (pending), rosu (rejected)
+Motiv respingere — aﬁsat sub reteta daca statusul este "rejected"
+
+Cautare si "Surprise Me" disponibile si pe acest tab
+Tap pe reteta navigheaza la detaliu (unde poate edita/sterge)
+Conexiune backend:ApiService.myRecipes()
+Ecranul Favorite (My Favorites)
+Fisier:my_favorites_screen.dart
+Functionalitati:
+Lista retetelor marcate ca favorite de utilizator
+Incarca lista de ID-uri favorite, apoi aduce detaliile ﬁecarei retete
+Cautare si "Surprise Me" disponibile
+Swipe sau buton pentru eliminare din favorite
+Conexiune backend:ApiService.listFavorites(), ApiService.getRecipe() (pentru ﬁecare favorit)
+Ecranul Admin Review (Coada de Moderare)
+Fisier:admin_review_screen.dart
+Functionalitati (doar admin):
+Lista tuturor retetelor cu status: "pending"
+Badge cu numar pe tab-ul de navigare, actualizat prin polling la ﬁecare 5 minute
+Fiecare reteta aﬁseaza: imagine, titlu, descriere, categorie, diﬁcultate, timp
+Actiuni rapide pe card: Approve (verde), Reject (rosu), Delete
+Vizualizare detaliata — tap pe card deschide ecran complet cu:
+Toate detaliile retetei (ingrediente, pasi, tag-uri)
+Badge "PENDING REVIEW"
+Bara de actiuni in partea de jos: Approve, Reject, Delete, Edit & Approve
+Edit & Approve — deschide formularul de editare, dupa salvare aproba automat reteta
+Reject cu motiv — dialog cu camp text pentru motivul respingerii
+Conexiune backend:ApiService.pendingRecipes(), ApiService.approveRecipe(), ApiService.rejectRecipe(),
+ApiService.deleteRecipe()
+Ecranul Proﬁl (Proﬁle Screen)
+Fisier:profile_screen.dart
+Functionalitati:
+Avatar — poza de proﬁl incarcabila (tap pentru schimbare, camera sau galerie). Aﬁsata ca cerc mare cu initiala ca fallback
+Informatii utilizator — nume, email, badge rol (Admin/Member)
+Statistici — carduri cu numar retete trimise si numar favorite (tap navigheaza la tab-ul respectiv)
+Meniu setari:
+Schimbare parola
+Gestionare categorii (doar admin)
+Gestionare utilizatori (doar admin)
+Gestionare retete (doar admin)
+Logout
+Vizitator neautentiﬁcat — vede prompt de login in loc de proﬁl
+Conexiune backend:ApiService.getProfilePicture(), ApiService.uploadProfilePicture(),
+ApiService.myRecipes(), ApiService.listFavorites()
+Ecranul Schimbare Parola
+
+Fisier:change_password_screen.dart
+Functionalitati:
+Campuri: parola curenta, parola noua, conﬁrmare parola noua
+Validare: parola noua minim 6 caractere, conﬁrmare trebuie sa se potriveasca
+Backend veriﬁca parola curenta si refuza daca noua e identica cu cea curenta
+Conexiune backend:ApiService.changePassword()
+Ecranele Admin: Gestionare Categorii, Utilizatori, Retete
+Fisiere:manage_categories_screen.dart, manage_users_screen.dart, manage_recipes_screen.dart
+Gestionare Categorii:
+Lista categoriilor cu icoana, nume, ordine de sortare
+Adaugare categorie noua cu picker de icoana (grid de icoane Material, icoanele deja folosite sunt gri)
+Editare nume, icoana, ordine
+Stergere cu conﬁrmare
+Gestionare Utilizatori:
+Lista tuturor utilizatorilor cu avatar, nume, email, rol, data crearii
+Schimbare rol (user ↔  admin) — nu poti schimba propriul rol
+Stergere utilizator — nu te poti sterge pe tine insuti
+Gestionare Retete:
+Lista tuturor retetelor (toate statusurile)
+Editare orice reteta
+Stergere orice reteta
+Conexiune backend:ApiService.addCategory(), ApiService.editCategory(), ApiService.deleteCategory(),
+ApiService.listUsers(), ApiService.changeUserRole(), ApiService.deleteUser(), ApiService.editRecipe(),
+ApiService.deleteRecipe()
+4.3 Widget-uri Reutilizabile
+Widget Fisier Descriere
+RecipeCard recipe_card.dartCard de reteta pentru grila: imagine, titlu, timp gatit, badge diﬁcultate,
+evaluare cu stele, buton favorit
+StarRating star_rating.dartAﬁsare stele (read-only sau interactiv). Suporta stele partiale pentru
+medii. Callback onRatingChanged pentru evaluare
+CommentTile comment_tile.dartTile comentariu: avatar utilizator, nume, text, timestamp relativ, imagine
+atasata (tap pentru full-screen), buton stergere conditionat
+UbexImage ubex_image.dartWidget specializat pentru imagini stocate in Ubex. Detecteaza daca URL-
+ul este intern Ubex (incepe cu /) si il incarca prin API ca base64. Cache
+LRU static (max 100 imagini) cu deduplicare cereri — previne incarcari
+multiple simultane pentru aceeasi imagine
+UserAvatar user_avatar.dartAvatar circular al utilizatorului. Incarca poza de proﬁl prin API, cu cache
+LRU static separat. Fallback la initiala numelui pe fundal colorat
+ImageSourcePickerimage_source_picker.dartDialog bottom sheet pentru alegerea sursei imaginii: Camera sau
+Galerie. Folosit la trimitere retete, comentarii cu foto si schimbare avatar
+
+4.4 Fluxul de Autentiﬁcare
+Utilizator deschide aplicatia
+|
+v
+AuthService.init() → citeste JWT din SharedPreferences
+|
+Token exista?
+/          \
+Da           Nu
+|             |
+v             v
+Parseaza       Afiseaza UI
+datele user    de vizitator
+din storage    (Home + Profile)
+|
+v
+Incarca favorite
+de la API
+|
+v
+Afiseaza UI complet
+(toate tab-urile)
+Inregistrare/Login:
+1. Utilizatorul completeaza formularul
+2. AuthService apeleaza ApiService.login() sau ApiService.register()
+3. Backend-ul Ubex veriﬁca credentialele (bcrypt) si returneaza JWT + date utilizator
+4. AuthService stocheaza token-ul in SharedPreferences si datele utilizatorului in memorie
+5. notifyListeners() → UI-ul se reconstruieste cu tab-urile complete
+Token JWT:
+Payload: { sub: userId, email, name, role, iss: "recipe-app", iat, exp }
+Expirare: 365 zile
+Stocat in SharedPreferences sub cheia jwt_token
+Trimis in body-ul cererii (nu in header) ca camp token
+Flux favorit fara autentiﬁcare:
+1. Vizitator apasa inima pe o reteta
+2. Aplicatia navigheaza la LoginScreen cu pendingFavoriteRecipeId
+3. Dupa login reusit, adauga automat reteta la favorite
+4. Revine la ecranul anterior cu starea actualizata
+5. Securitate si Validare
+5.1 Autentiﬁcare JWT
+Aplicatia foloseste JSON Web Tokens (JWT) pentru autentiﬁcare. Nu exista sesiuni server-side — token-ul contine toate informatiile
+necesare.
+Ciclul de viata al token-ului:
+1. Utilizatorul trimite email + parola
+2. Ubex verifica parola cu bcryptVerify()
+
+3. Ubex genereaza JWT cu jwtSign(payload, secret)
+4. Token-ul este returnat in raspunsul JSON
+5. Flutter il stocheaza in SharedPreferences
+6. La fiecare cerere protejata, token-ul este trimis in body ca camp "token"
+7. Ubex il verifica cu jwtVerify(token, secret) in nodul Code
+Payload JWT:
+{
+"sub":"user_id_here",
+"email":"user@example.com",
+"name":"Nume Utilizator",
+"role":"user",
+"iss":"recipe-app",
+"iat":1714300000,
+"exp":1745836000
+}
+Expirare: 365 zile (31.536.000 secunde)
+Secret: Stocat in variables.secrets.my_jwt_secret in Ubex — nu este niciodata expus in cod sau in raspunsuri API
+Algoritm: HS256 (implicit in Ubex)
+5.2 Hashing Parole cu Bcrypt
+Parolele nu sunt niciodata stocate in text clar. Ubex ofera functii bcrypt native in nodurile Code:
+La inregistrare:bcryptHash(password, 10) — cost factor 10 (standard industrie)
+La autentiﬁcare:bcryptVerify(password, storedHash) — compara parola introdusa cu hash-ul stocat
+La schimbare parola: Veriﬁca parola curenta cu bcryptVerify(), apoi hash-uieste noua parola cu bcryptHash().
+Refuza daca noua parola este identica cu cea curenta.
+5.3 Prevenirea Enumerarii Utilizatorilor
+La login, daca email-ul nu exista SAU parola este gresita, backend-ul returneaza acelasi mesaj generic:
+{"success":false,"error":"Invalid email or password."}
+Ambele cazuri returneaza status 401. Un atacator nu poate determina daca un email este inregistrat sau nu pe baza raspunsului.
+5.4 Validare Input
+Server-side (Ubex):
+Data Validator (JSON Schema) pe workﬂow-urile de register si login:
+name: string, minim 2 caractere, maxim 100
+email: string, minim 5 caractere, regex ^[^\s@]+@[^\s@]+\.[^\s@]+$
+password: string, minim 6 caractere (register), minim 1 caracter (login)
+Noduri Code valideaza suplimentar:
+action trebuie sa ﬁe din lista de actiuni valide
+recipe_id obligatoriu pentru actiunile care il necesita
+rating trebuie sa ﬁe intreg intre 1 si 5
+Extensii ﬁsiere permise: png, jpg, jpeg, gif, webp
+new_role trebuie sa ﬁe user sau admin
+Client-side (Flutter):
+Validare formulare cu TextFormField.validator
+
+Veriﬁcare campuri obligatorii inainte de trimitere
+Validare conﬁrmare parola la schimbare parola
+5.5 Veriﬁcari de Proprietate (Ownership Checks)
+Actiunile de editare si stergere au veriﬁcari server-side de proprietate:
+Actiune Cine poate Cum se veriﬁca
+Editare reteta (admin) Admin JWT role === 'admin', where clause doar pe _id
+Editare reteta proprie Proprietar JWT sub extras, where clause pe _id SI submitted_by
+Stergere reteta
+(admin)Admin JWT role === 'admin', where clause doar pe _id
+Stergere reteta proprie Proprietar JWT sub extras, where clause pe _id SI submitted_by
+Stergere comentariuProprietar sau
+AdminInterogare comentariu, veriﬁcare user_id === caller SAU role ===
+'admin'
+Schimbare rol utilizator Admin JWT role === 'admin', nu poate schimba propriul rol
+Stergere utilizator Admin JWT role === 'admin', nu se poate sterge pe sine
+Dubla where clause: Pentru edit_own si delete_own, nodul Write Data are doua conditii in where: _id = recipeId SI
+submitted_by = userId. Daca utilizatorul incearca sa editeze/stearga o reteta care nu ii apartine, operatia pur si simplu nu
+gaseste niciun rand de actualizat/sters.
+5.6 Controlul Accesului pe Baza de Roluri
+Nivel acces Actiuni permise
+Vizitator (fara
+token)Listare retete, obtinere reteta, cautare, reteta aleatorie, listare categorii, listare comentarii, obtinere
+imagine reteta, obtinere poza proﬁl, analiza nutritionala
+Utilizator
+autentiﬁcatTot ce poate vizitator + trimitere reteta, retetele mele, editare/stergere retete proprii, adaugare/eliminare
+favorite, listare favorite, adaugare/stergere comentarii proprii, evaluare retete, schimbare parola,
+incarcare poza proﬁl
+AdminTot ce poate utilizator + aprobare/respingere retete, editare/stergere orice reteta, retete in asteptare,
+gestionare categorii (CRUD), gestionare utilizatori (listare, schimbare rol, stergere)
+5.7 Rate Limiting
+Fiecare workﬂow Ubex are un rate limit conﬁgurat in nodul API Trigger:
+Workﬂow Cereri/minut
+Auth Register 10
+Auth Login 10
+Auth Change Password 10
+Auth Proﬁle Picture 10
+Auth Manage Users 30
+Recipes 60
+
+Categories 60
+Favorites 60
+Comments 60
+Ratings 60
+Recipe Image 30
+Recipe Nutrition 30
+5.8 CORS si Transport
+CORS: Toate workﬂow-urile au corsOrigins: ["*"] — accepta cereri de la orice origine
+Transport: Toate comunicatiile se fac prin HTTPS (endpoint-urile Ubex sunt exclusiv HTTPS)
+Timeout: 30 secunde pentru majoritatea workﬂow-urilor, 60 secunde pentru nutritie (LLM) si incarcare imagini
+Metoda HTTP: Exclusiv POST pentru toate endpoint-urile
+6. Performanta si Cache
+6.1 Cache LRU pentru Imagini Ubex (UbexImage)
+Imaginile stocate in Ubex sunt servite ca base64 prin API (nu ca URL-uri directe). Fara cache, ﬁecare aﬁsare a unui card de reteta ar
+declansa un apel API complet.
+Solutia implementata:
+UbexImage Widget
+|
+v
+Verifica cache-ul static LRU (max 100 imagini)
+|
+├── Cache HIT → afiseaza direct din memorie (instant)
+|
+└── Cache MISS → verifica daca exista deja o cerere in curs
+|
+├── Cerere in curs → asteapta rezultatul (deduplicare)
+|
+└── Nicio cerere → apeleaza API, stocheaza in cache, afiseaza
+Cache static — partajat intre toate instantele UbexImage din aplicatie
+LRU (Least Recently Used) — cand cache-ul atinge 100 imagini, cea mai veche neutilizata este eliminata
+Deduplicare cereri — daca 5 carduri incearca sa incarce aceeasi imagine simultan, se face un singur apel API
+Cache busting — URL-urile imaginilor contin ?v=timestamp, deci o imagine actualizata primeste un URL nou si nu este
+servita din cache-ul vechi
+6.2 Cache LRU pentru Avatare (UserAvatar)
+Acelasi principiu ca UbexImage, dar pentru pozele de proﬁl:
+Cache static separat de cel al imaginilor de retete
+Folosit in: comentarii (ﬁecare tile), detaliu reteta ("Added by"), proﬁl
+Previne incarcari repetate ale aceluiasi avatar cand un utilizator are mai multe comentarii pe aceeasi pagina
+6.3 Paginare Client-Side
+Ecranul principal nu aﬁseaza toate retetele deodata:
+
+1. API-ul returneaza pana la 100 de retete (limita Ubex)
+2. Flutter aﬁseaza initial doar 10 retete
+3. La scroll catre baza listei (200px inainte de sfarsit), se adauga inca 10
+4. Un spinner apare la baza in timp ce se "incarca" urmatoarea pagina
+5. Procesul continua pana cand toate retetele sunt aﬁsate
+Aceasta abordare reduce timpul de randare initiala si ofera o experienta ﬂuida de scroll inﬁnit.
+6.4 Actualizari Optimiste pentru Favorite
+Cand utilizatorul apasa butonul de favorit:
+1. Imediat: UI-ul se actualizeaza (inima devine rosie/goala)
+2. In fundal: Se trimite cererea API
+3. Daca API-ul esueaza: UI-ul revine la starea anterioara (rollback)
+Utilizatorul nu asteapta niciodata raspunsul API pentru a vedea feedback vizual. Aceasta tehnica face interactiunea sa para
+instantanee.
+6.5 Incarcari Paralele
+Ecranele care necesita date din mai multe surse le incarca simultan:
+Home Screen:listRecipes() + listCategories() in paralel cu Future.wait()
+Recipe Detail:getRecipe() + listComments() + getMyRating() in paralel
+Proﬁle:myRecipes() + listFavorites() in paralel
+Aceasta reduce timpul total de incarcare comparativ cu apeluri secventiale.
+6.6 Evaluari Cache-uite pe Retete
+In loc sa calculeze media evaluarilor la ﬁecare aﬁsare (ceea ce ar necesita interogarea tuturor evaluarilor), media si numarul sunt
+pre-calculate si stocate direct pe tabelul de retete:
+avg_rating — media rotunjita la 1 zecimala
+rating_count — numarul total de evaluari
+Aceste valori sunt recalculate de workﬂow-ul Ratings la ﬁecare evaluare noua sau actualizata. Listarea retetelor nu necesita niciun
+join sau calcul suplimentar.
+6.7 Denormalizare Nume Utilizator in Comentarii
+Coloana user_name din tabelul comments stocheaza numele utilizatorului la momentul scrierii comentariului. Aceasta evita
+necesitatea unui join cu tabelul users la ﬁecare aﬁsare a comentariilor — un singur query pe tabelul comments returneaza tot ce
+e necesar pentru aﬁsare.
+7. Functionalitati Viitoare (Roadmap)
+Urmatoarele functionalitati sunt planiﬁcate dar inca neimplementate:
+7.1 Resetare Parola (Prioritate Medie)
+Ce: Utilizatorul introduce email-ul →  primeste un link/cod de resetare →  introduce parola noua.
+Implementare necesara:
+Workﬂow Ubex nou cu nodul Send Email pentru trimiterea codului de resetare
+Coloane noi pe tabelul users: reset_token (text, hash SHA-256) si reset_token_expires_at (text, timestamp ISO
+8601)
+Ecran Flutter nou pentru introducerea email-ului si apoi a noii parole
+
+Token de resetare cu expirare (ex: 1 ora)
+7.2 Sistem de Notiﬁcari (Prioritate Scazuta)
+Ce: Notiﬁcari in aplicatie cand reteta ta este aprobata/respinsa, cineva comenteaza la reteta ta, cineva evalueaza reteta ta.
+Implementare necesara:
+Tabel Ubex nou: notifications cu coloanele: _id, user_id, type, title, message, metadata (JSON),
+is_read, created_at
+Workﬂow Ubex nou: create, list, count, mark_read, mark_all_read
+Trigger-e din workﬂow-urile existente (la aprobare reteta →  creeaza notiﬁcare pentru autor)
+Widget Flutter cu badge pe iconita de notiﬁcari si lista de notiﬁcari
+7.3 Cache Oﬄine (Prioritate Scazuta)
+Ce: Retetele sa ﬁe disponibile si fara conexiune la internet.
+Implementare necesara:
+Baza de date locala cu sqflite sau hive
+Sincronizare la pornirea aplicatiei
+Indicator vizual cand datele sunt din cache vs. live
+Strategie de invalidare cache
+7.4 Partajare cu Deep Links (Prioritate Scazuta)
+Ce: Link-urile partajate sa deschida direct reteta in aplicatie (nu doar text).
+Implementare necesara:
+Android App Links sau Firebase Dynamic Links
+Conﬁgurare AndroidManifest.xml pentru interceptarea URL-urilor
+Router Flutter care parseaza link-ul si navigheaza la ecranul de detaliu
+7.5 Agent AI pentru Cautare Retete (Prioritate Scazuta)
+Ce: Cautare conversationala — "Am pui, orez si usturoi, ce pot gati?" →  agentul AI rationeaza si returneaza retete cu explicatii.
+Implementare necesara:
+Workﬂow Ubex de tip Agent cu nod LLM + RAG pe tabelul de retete
+Ecran Flutter dedicat cu interfata de chat
+Istoric conversatie cu sesiuni
+8. Rezumat
+Aspect Detalii
+Platforma Android (cu suport iOS din aceeasi baza de cod)
+Framework mobil Flutter (Dart) cu Material Design 3
+Backend Ubex — 12 workﬂow-uri vizuale, zero cod server
+Baza de date 7 tabele Ubex (users, recipes, ratings, favorites, comments, categories, llm_sessions)
+Autentiﬁcare JWT (365 zile) + bcrypt hashing
+Cautare Semantica (RAG vectorial) prin Ubex
+AI Gemini 3.0 Pro Flash pentru analiza nutritionala
+
+Stocare ﬁsiere Ubex internal ﬁle storage (imagini retete + avatare)
+Ecrane 16 ecrane Flutter
+Widget-uri 6 widget-uri reutilizabile
+Stare Provider (global) + StatefulWidget (local)
+Cache LRU in memorie pentru imagini (100) + avatare
+Roluri Vizitator, Utilizator, Admin
+9. Ghid Utilizator — Cum Functioneaza Aplicatia
+9.1 Pentru Oricine (Fara Cont)
+Aplicatia poate ﬁ folosita imediat, fara a crea un cont:
+Rasfoire retete — ecranul principal aﬁseaza o grila de retete sortate dupa cele mai bine evaluate. Fiecare card arata
+imaginea, titlul, timpul de gatit, diﬁcultatea si evaluarea cu stele.
+Filtrare pe categorii — un dropdown in partea de sus permite ﬁltrarea dupa categorie (Breakfast, Lunch, Dinner, Dessert,
+Snack, etc.).
+Cautare text si vocala — tab-ul de cautare permite introducerea de text sau apasarea butonului de microfon pentru a
+vorbi. Cautarea este semantica — intelege sensul, nu doar cuvintele exacte. De exemplu, "ceva usor pentru cina" va gasi
+retete relevante.
+"Surprise Me!" — un buton care alege o reteta aleatorie si o deschide direct.
+Vizualizare reteta completa — tap pe orice reteta deschide pagina de detaliu cu: imagine (tap pentru zoom), descriere,
+ingrediente, pasi numerotati, evaluare medie, comentarii.
+Mod Gatit — butonul "Cook" activeaza un ecran special cu un singur pas aﬁsat cu text mare, bara de progres si butoane
+Previous/Next. Perfect pentru a urma reteta in bucatarie fara a derula.
+Analiza nutritionala AI — butonul "Calories" trimite ingredientele la un model AI (Gemini) care returneaza: calorii per
+portie, proteine, carbohidrati, grasimi, ﬁbre, micronutrienti, alergeni si un scor de sanatate.
+Citire comentarii — comentariile altor utilizatori sunt vizibile fara cont.
+9.2 Pentru Utilizatori Inregistrati
+Dupa crearea unui cont (nume, email, parola), se deblocheaza functionalitati sociale:
+Trimitere retete — butonul "+" (FAB) deschide un formular complet: titlu, descriere, fotograﬁe (camera sau galerie),
+ingrediente (adaugate individual), pasi (adaugati individual), categorie, diﬁcultate, timp pregatire/gatit, portii, tag-uri. Reteta
+este trimisa cu status "in asteptare" si trebuie aprobata de un admin inainte de a ﬁ vizibila public.
+Retetele mele — tab-ul "My Recipes" arata toate retetele trimise cu badge-uri colorate de status: verde (aprobata),
+portocaliu (in asteptare), rosu (respinsa cu motiv). Retetele respinse pot ﬁ editate si retrimise automat.
+Favorite — butonul inima pe orice reteta o adauga la favorite. Tab-ul "Favorites" arata toate retetele salvate. Daca apesi
+inima fara sa ﬁi autentiﬁcat, aplicatia te duce la login si dupa autentiﬁcare adauga automat reteta la favorite.
+Evaluare cu stele — pe pagina de detaliu, poti evalua orice reteta de la 1 la 5 stele. Poti schimba evaluarea oricand. Media
+se actualizeaza instant.
+Comentarii — poti scrie comentarii pe orice reteta. Optional, poti atasa o fotograﬁe (de exemplu, versiunea ta a retetei).
+Poti sterge doar comentariile tale.
+Editare si stergere retete proprii — din pagina de detaliu, meniul "..." permite editarea sau stergerea retetelor pe care le-
+ai trimis tu.
+Proﬁl — tab-ul Proﬁle arata: poza de proﬁl (tap pentru schimbare), nume, email, rol, statistici (numar retete trimise, numar
+favorite), optiune de schimbare parola si buton de logout.
+Schimbare parola — din proﬁl, poti schimba parola introducand parola curenta si cea noua.
+9.3 Pentru Administratori
+Adminii au acces la tot ce au utilizatorii normali, plus instrumente de moderare:
+
+Coada de moderare — tab-ul "Review" arata toate retetele in asteptare. Fiecare reteta poate ﬁ:
+Aprobata — devine vizibila public instant
+Respinsa — cu un motiv care este aﬁsat autorului
+Editata si aprobata — adminul poate corecta greseli (de exemplu, o greseala de scriere) si aproba intr-un singur
+pas
+Stearsa — eliminata permanent
+Badge cu numar — tab-ul Review arata un badge cu numarul de retete in asteptare, actualizat automat.
+Gestionare categorii — din proﬁl, adminul poate adauga, edita sau sterge categorii de retete, inclusiv alegerea icoanei
+Material Design.
+Gestionare utilizatori — din proﬁl, adminul poate vedea toti utilizatorii, schimba rolul (user ↔  admin) sau sterge conturi.
+Nu poate schimba propriul rol sau sterge propriul cont.
+Gestionare retete — din proﬁl, adminul poate vedea, edita sau sterge orice reteta din aplicatie, indiferent de autor sau
+status.
+9.4 Fluxul Tipic al Unui Utilizator
+1. Deschide aplicatia → vede grila de retete populare
+2. Rasfoieste, filtreaza pe categorii, cauta vocal "paste cu rosii"
+3. Gaseste o reteta interesanta → tap → vede detalii complete
+4. Apasa "Cook" → urmeaza pasii pe ecranul mare in bucatarie
+5. Apasa "Calories" → vede ca are 450 kcal per portie
+6. Vrea sa salveze reteta → apasa inima → aplicatia il duce la login
+7. Isi creeaza cont → reteta e adaugata automat la favorite
+8. Lasa un comentariu cu o poza a versiunii sale
+9. Evalueaza reteta cu 5 stele
+10. Trimite propria reteta → asteapta aprobarea adminului
+11. Adminul o aproba → reteta apare in feed-ul public
+
